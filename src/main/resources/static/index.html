@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>
+            BatchHub Full Stack Portal
+        </title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+
+    <body>
+        <h1>BatchHub </h1>
+        <h2>Batch Management Portal</h2>
+
+        <hr>
+
+        Batch ID :
+        <input type="text" id="batchId">
+        <br><br>
+
+        Batch Name :
+        <input type="text" id="batchName">
+        <br><br>
+
+        Batch Fees :
+        <input type="number" id="batchFees">
+        <br><br>
+
+        <br><hr>
+        <button onclick="addBatch()">Add Batch</button>
+        <button onclick="getBatches()">Display Batches</button>
+        <button onclick="getBatch()">Search Batch</button>
+        <button onclick="updateBatch()">Update Batch</button>
+        <button onclick="deleteBatch()">Delete Batch</button>
+        <hr>
+
+        <h3>Server Response</h3>
+
+        <pre id="output"></pre>
+
+        <script>
+            const URL = "/batches";
+
+            //Create -> POST
+            async function addBatch()   //async mhnje mazya sathi thambu naka
+            {
+                let batch = {
+                    name : document.getElementById("batchName").value,
+                    fees : Number(document.getElementById("batchFees").value)
+                };
+
+                let response = await fetch(URL,{            //fetch is responsible for connecting with springboot
+                    method : "POST",
+                    headers : {
+                        "Content-Type" : "application/json"
+                    },
+                    body : JSON.stringify(batch)
+                });
+
+                showResponse(response);
+            }
+
+            //Read -> GET
+            async function getBatches()
+            {
+                let response = await fetch(URL);     //await maz output yet toh prynt thamba
+                showResponse(response);
+            }
+
+            //Read -> GET
+            async function getBatch()
+            {
+                let id = document.getElementById("batchId").value;
+
+                let response = await fetch(URL + "/id/" + id);
+
+                showResponse(response);
+            }
+
+            //Update -> PUT
+            async function updateBatch()
+            {
+                let id = document.getElementById("batchId").value;
+
+                let batch = {
+                    name: document.getElementById("batchName").value,
+                    fees: Number(document.getElementById("batchFees").value)
+                };
+
+                let response = await fetch(URL + "/id/" + id,{
+                    method : "PUT",
+                    headers : {
+                        "Content-Type" : "application/json"
+                    },
+                    body : JSON.stringify(batch)
+                });
+
+                showResponse(response);
+            }
+
+            //Delete -> DELETE
+            async function deleteBatch()
+            {
+                let id = document.getElementById("batchId").value;
+
+                let response = await fetch(URL + "/id/" + id,
+                    {
+                        method : "DELETE"
+                    });
+
+                showResponse(response);
+            }
+
+            //Display the server response
+            async function showResponse(response)               //async & await are in pair
+            {
+                let data = await response.text();
+
+                let output = document.getElementById("output");
+
+                try {
+                    let result = JSON.parse(data);
+
+                    if (Array.isArray(result)) {
+                        output.textContent = result.map((batch, index) =>
+                            `Batch ${index + 1}\n` +
+                            `Batch ID   : ${batch.id}\n` +
+                            `Batch Name : ${batch.name}\n` +
+                            `Batch Fees : ₹${batch.fees}\n`
+                        ).join("\n-------------------------\n");
+                    }
+                    else if (typeof result === "object" && result !== null) {
+                        output.textContent =
+                            `Batch ID   : ${result.id}\n` +
+                            `Batch Name : ${result.name}\n` +
+                            `Batch Fees : ₹${result.fees}`;
+                    }
+                    else {
+                        output.textContent = data;
+                    }
+                }
+                catch (error) {
+                    output.textContent = data;
+                }
+
+                output.textContent =
+                    `HTTP Status : ${response.status}\n\n` +
+                    output.textContent;
+            }
+
+
+        </script>
+    </body>
+</html>
